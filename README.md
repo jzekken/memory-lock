@@ -1,5 +1,4 @@
 # Student Details
-* **Name**: GILLANA, John Zachary N.
 * **University Name**: Cebu Institute of Technology - University
 
 # Project Title
