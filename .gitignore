@@ -1,0 +1,7 @@
+.pio/
+.vscode/*
+!.vscode/extensions.json
+include/secrets.h
+src/secrets.h
+src/certificates/
+app/lib/config.dart

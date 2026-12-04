@@ -1,0 +1,5 @@
+[wokwi]
+version = 1
+# To simulate without Wi-Fi/Firebase, change "esp32dev" to "offline" in both paths.
+firmware = ".pio/build/esp32dev/firmware.bin"
+elf = ".pio/build/esp32dev/firmware.elf"

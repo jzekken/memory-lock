@@ -1,0 +1,189 @@
+import 'package:flutter/material.dart';
+
+import '../box_service.dart';
+import '../config.dart';
+import '../models.dart';
+import '../theme.dart';
+import '../widgets.dart';
+import 'game_master_screen.dart';
+import 'how_to_play_screen.dart';
+import 'hud_screen.dart';
+import 'leaderboard_screen.dart';
+
+class TitleScreen extends StatefulWidget {
+  final BoxService box;
+  const TitleScreen(this.box, {super.key});
+
+  @override
+  State<TitleScreen> createState() => _TitleScreenState();
+}
+
+class _TitleScreenState extends State<TitleScreen> {
+  String? selected;
+
+  void open(Widget screen) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  Future<void> newPlayer() async {
+    final p = await showDialog<Player>(
+        context: context, builder: (_) => const _NewPlayerDialog());
+    if (p == null) return;
+    await widget.box.addPlayer(p);
+    if (mounted) setState(() => selected = p.name);
+  }
+
+  Future<void> gameMaster() async {
+    final ok = await showDialog<bool>(
+        context: context, builder: (_) => const _PinDialog());
+    if (ok == true && mounted) open(GameMasterScreen(widget.box));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final box = widget.box;
+    return ListenableBuilder(
+      listenable: box,
+      builder: (context, _) {
+        final ready = box.online && selected != null;
+        return ArcadeScaffold(
+          actions: [
+            IconButton(
+                tooltip: 'Game Master',
+                icon: const Icon(Icons.lock),
+                onPressed: gameMaster),
+          ],
+          children: [
+            Text('MEMORY\nLOCK',
+                textAlign: TextAlign.center, style: pixel(30, purple)),
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.circle, size: 12, color: box.online ? green : red),
+              const SizedBox(width: 8),
+              Text(box.online ? 'Box online' : 'Box offline'),
+              if (AppConfig.demoMode) const Text('  ·  demo mode'),
+            ]),
+            const SizedBox(height: 20),
+            Text('PLAYER', style: pixel(11, cyan)),
+            Panel(
+              child: Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final (i, p) in box.players.indexed)
+                  ChoiceChip(
+                    avatar: Text(avatars[p.avatar] ?? '🦊'),
+                    label: Text(p.name),
+                    showCheckmark: false,
+                    selected: selected == p.name,
+                    selectedColor: boxColors[i % 4].withValues(alpha: .45),
+                    onSelected: (_) => setState(() => selected = p.name),
+                  ),
+                ActionChip(
+                    avatar: const Icon(Icons.add, size: 18),
+                    label: const Text('New player'),
+                    onPressed: newPlayer),
+              ]),
+            ),
+            if (box.status.playing)
+              ArcadeButton('WATCH ROUND',
+                  color: cyan, onPressed: () => open(HudScreen(box)))
+            else
+              ArcadeButton('START',
+                  onPressed: ready
+                      ? () => box.send('start', player: selected)
+                      : null),
+            ArcadeButton('HOW TO PLAY',
+                color: blue, onPressed: () => open(HowToPlayScreen(box))),
+            ArcadeButton('LEADERBOARD',
+                color: yellow, onPressed: () => open(LeaderboardScreen(box))),
+            if (selected == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 8),
+                child: Text('Pick a player to start.',
+                    textAlign: TextAlign.center),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _NewPlayerDialog extends StatefulWidget {
+  const _NewPlayerDialog();
+
+  @override
+  State<_NewPlayerDialog> createState() => _NewPlayerDialogState();
+}
+
+class _NewPlayerDialogState extends State<_NewPlayerDialog> {
+  final name = TextEditingController();
+  String avatar = 'fox';
+
+  @override
+  void dispose() {
+    name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('New player'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: name,
+                autofocus: true,
+                maxLength: 14,
+                onChanged: (_) => setState(() {}),
+                decoration: const InputDecoration(labelText: 'Name')),
+            Wrap(spacing: 4, children: [
+              for (final e in avatars.entries)
+                ChoiceChip(
+                    label: Text(e.value, style: const TextStyle(fontSize: 22)),
+                    showCheckmark: false,
+                    selected: avatar == e.key,
+                    onSelected: (_) => setState(() => avatar = e.key)),
+            ]),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: name.text.trim().isEmpty
+                  ? null
+                  : () =>
+                      Navigator.pop(context, Player(name.text.trim(), avatar)),
+              child: const Text('Save')),
+        ],
+      );
+}
+
+class _PinDialog extends StatefulWidget {
+  const _PinDialog();
+
+  @override
+  State<_PinDialog> createState() => _PinDialogState();
+}
+
+class _PinDialogState extends State<_PinDialog> {
+  bool wrong = false;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: const Text('Game Master PIN'),
+        content: TextField(
+          autofocus: true,
+          obscureText: true,
+          maxLength: 4,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(errorText: wrong ? 'Wrong PIN' : null),
+          onChanged: (v) {
+            if (v.length == 4 && v == AppConfig.gameMasterPin) {
+              Navigator.pop(context, true);
+            } else {
+              setState(() => wrong = v.length == 4);
+            }
+          },
+        ),
+      );
+}

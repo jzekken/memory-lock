@@ -1,0 +1,454 @@
+{
+  "version": 1,
+  "author": "Memory Lock team",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-devkit-c-v4",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_red",
+      "top": 260,
+      "left": -210,
+      "attrs": {
+        "color": "red",
+        "label": "red",
+        "key": "1"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_red",
+      "top": -190,
+      "left": -120,
+      "attrs": {
+        "color": "red",
+        "label": "red (8)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_red",
+      "top": -100,
+      "left": -130,
+      "attrs": {
+        "value": "220"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_green",
+      "top": 260,
+      "left": -100,
+      "attrs": {
+        "color": "green",
+        "label": "green",
+        "key": "2"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_green",
+      "top": -190,
+      "left": -50,
+      "attrs": {
+        "color": "green",
+        "label": "green (4)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_green",
+      "top": -100,
+      "left": -60,
+      "attrs": {
+        "value": "220"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_blue",
+      "top": 260,
+      "left": 10,
+      "attrs": {
+        "color": "blue",
+        "label": "blue",
+        "key": "3"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_blue",
+      "top": -190,
+      "left": 20,
+      "attrs": {
+        "color": "blue",
+        "label": "blue (2)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_blue",
+      "top": -100,
+      "left": 10,
+      "attrs": {
+        "value": "220"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_yellow",
+      "top": 260,
+      "left": 120,
+      "attrs": {
+        "color": "yellow",
+        "label": "yellow",
+        "key": "4"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_yellow",
+      "top": -190,
+      "left": 90,
+      "attrs": {
+        "color": "yellow",
+        "label": "yellow (1)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_yellow",
+      "top": -100,
+      "left": 80,
+      "attrs": {
+        "value": "220"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-led",
+      "id": "life1",
+      "top": -190,
+      "left": 200,
+      "attrs": {
+        "color": "red",
+        "label": "life 1"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_life1",
+      "top": -100,
+      "left": 190,
+      "attrs": {
+        "value": "220"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-led",
+      "id": "life2",
+      "top": -190,
+      "left": 270,
+      "attrs": {
+        "color": "red",
+        "label": "life 2"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_life2",
+      "top": -100,
+      "left": 260,
+      "attrs": {
+        "value": "220"
+      },
+      "rotate": 90
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz",
+      "top": -40,
+      "left": 260,
+      "attrs": {
+        "volume": "0.1"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "latch",
+      "top": 80,
+      "left": 260,
+      "attrs": {
+        "horn": "single"
+      }
+    },
+    {
+      "type": "wokwi-servo",
+      "id": "dial",
+      "top": 0,
+      "left": -240,
+      "attrs": {
+        "horn": "single"
+      }
+    },
+    {
+      "type": "wokwi-slide-switch",
+      "id": "reed",
+      "top": 150,
+      "left": -200,
+      "attrs": {
+        "value": "0"
+      }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "reed_label",
+      "top": 175,
+      "left": -250,
+      "attrs": {
+        "text": "Lid switch (left = closed)"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "btn_red:1.l",
+      "esp:32",
+      "red",
+      []
+    ],
+    [
+      "btn_red:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:23",
+      "r_red:2",
+      "red",
+      []
+    ],
+    [
+      "r_red:1",
+      "led_red:A",
+      "red",
+      []
+    ],
+    [
+      "led_red:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn_green:1.l",
+      "esp:33",
+      "green",
+      []
+    ],
+    [
+      "btn_green:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:22",
+      "r_green:2",
+      "green",
+      []
+    ],
+    [
+      "r_green:1",
+      "led_green:A",
+      "green",
+      []
+    ],
+    [
+      "led_green:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn_blue:1.l",
+      "esp:25",
+      "blue",
+      []
+    ],
+    [
+      "btn_blue:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:21",
+      "r_blue:2",
+      "blue",
+      []
+    ],
+    [
+      "r_blue:1",
+      "led_blue:A",
+      "blue",
+      []
+    ],
+    [
+      "led_blue:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn_yellow:1.l",
+      "esp:26",
+      "yellow",
+      []
+    ],
+    [
+      "btn_yellow:2.r",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "esp:19",
+      "r_yellow:2",
+      "yellow",
+      []
+    ],
+    [
+      "r_yellow:1",
+      "led_yellow:A",
+      "yellow",
+      []
+    ],
+    [
+      "led_yellow:C",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "esp:16",
+      "r_life1:2",
+      "orange",
+      []
+    ],
+    [
+      "r_life1:1",
+      "life1:A",
+      "orange",
+      []
+    ],
+    [
+      "life1:C",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "esp:17",
+      "r_life2:2",
+      "orange",
+      []
+    ],
+    [
+      "r_life2:1",
+      "life2:A",
+      "orange",
+      []
+    ],
+    [
+      "life2:C",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "bz:2",
+      "esp:27",
+      "purple",
+      []
+    ],
+    [
+      "bz:1",
+      "esp:GND.3",
+      "black",
+      []
+    ],
+    [
+      "latch:PWM",
+      "esp:18",
+      "orange",
+      []
+    ],
+    [
+      "latch:V+",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "latch:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "dial:PWM",
+      "esp:13",
+      "orange",
+      []
+    ],
+    [
+      "dial:V+",
+      "esp:5V",
+      "red",
+      []
+    ],
+    [
+      "dial:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ],
+    [
+      "reed:2",
+      "esp:14",
+      "cyan",
+      []
+    ],
+    [
+      "reed:1",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "dependencies": {}
+}
