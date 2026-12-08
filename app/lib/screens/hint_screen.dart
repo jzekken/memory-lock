@@ -33,19 +33,18 @@ class HintScreen extends StatefulWidget {
 }
 
 class _HintScreenState extends State<HintScreen> {
-  final bought = <String, int>{};
   bool waiting = false;
 
   Future<void> buy(String stage) async {
     setState(() => waiting = true);
     await widget.box.send('hint');
+    // Recorded right away, in case the player leaves before the pause ends.
+    final bought = widget.box.hintsBought;
+    bought[stage] = (bought[stage] ?? 0) + 1;
     // One purchase at a time, so a double tap is not charged twice.
     await Future<void>.delayed(const Duration(seconds: 2));
     if (!mounted) return;
-    setState(() {
-      waiting = false;
-      bought[stage] = (bought[stage] ?? 0) + 1;
-    });
+    setState(() => waiting = false);
   }
 
   @override
@@ -56,7 +55,7 @@ class _HintScreenState extends State<HintScreen> {
       builder: (context, _) {
         final stage = box.status.state;
         final list = hints[stage] ?? const <String>[];
-        final count = bought[stage] ?? 0;
+        final count = box.hintsBought[stage] ?? 0;
         return ArcadeScaffold(
           title: 'HINT SHOP',
           children: [
