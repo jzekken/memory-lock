@@ -33,6 +33,10 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('START'));
     await tester.pump();
+    expect(find.text('GET READY'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('LIVE GAME'), findsOneWidget);
@@ -53,6 +57,10 @@ void main() {
     // A second round must open the live screen again.
     await tester.tap(find.text('START'));
     await tester.pump();
+    expect(find.text('GET READY'), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('LIVE GAME'), findsOneWidget);

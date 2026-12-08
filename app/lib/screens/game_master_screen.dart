@@ -20,6 +20,15 @@ class _GameMasterScreenState extends State<GameMasterScreen> {
       widget.box.settings.roundSeconds.clamp(60, 600).toDouble();
   late double penalty =
       widget.box.settings.hintPenalty.clamp(0, 60).toDouble();
+  bool saving = false;
+
+  /// True when the screen differs from the saved settings.
+  bool get changed {
+    final s = widget.box.settings;
+    return combo.join() != s.combo ||
+        round.round() != s.roundSeconds ||
+        penalty.round() != s.hintPenalty;
+  }
 
   @override
   void dispose() {
@@ -27,15 +36,27 @@ class _GameMasterScreenState extends State<GameMasterScreen> {
     super.dispose();
   }
 
-  void say(String text) => ScaffoldMessenger.of(context)
-      .showSnackBar(SnackBar(content: Text(text)));
+  void say(String text, {Color? color}) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+        backgroundColor: color,
+        content: Text(text,
+            style: color == null ? null : const TextStyle(color: navy))));
 
   Future<void> save() async {
-    await widget.box.saveSettings(BoxSettings(
-        combo: combo.join(),
-        roundSeconds: round.round(),
-        hintPenalty: penalty.round()));
-    if (mounted) say('Saved. It applies from the next round.');
+    setState(() => saving = true);
+    try {
+      await widget.box.saveSettings(BoxSettings(
+          combo: combo.join(),
+          roundSeconds: round.round(),
+          hintPenalty: penalty.round()));
+      if (mounted) {
+        say('Settings saved. They apply from the next round.', color: green);
+      }
+    } catch (_) {
+      if (mounted) say('Could not save. Check the connection.', color: red);
+    }
+    if (mounted) setState(() => saving = false);
   }
 
   Future<void> command(String action, String done) async {
@@ -93,7 +114,8 @@ class _GameMasterScreenState extends State<GameMasterScreen> {
                         onChanged: (v) => setState(() => penalty = v)),
                   ]),
             ),
-            ArcadeButton('SAVE SETTINGS', onPressed: save),
+            ArcadeButton(saving ? 'SAVING...' : 'SAVE SETTINGS',
+                onPressed: changed && !saving ? save : null),
             ArcadeButton('FORCE UNLOCK',
                 color: red,
                 onPressed: () => command('unlock', 'Unlock sent.')),
