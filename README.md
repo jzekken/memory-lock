@@ -92,8 +92,8 @@ Until those values are filled in, the app runs in **demo mode** with a pretend b
 
 | Path | Written by | Contents |
 |---|---|---|
-| `/box/status` | ESP32 | state, lives, timeLeft, lidClosed, player, step, leds, lastSeen |
-| `/box/command` | App | action (`start`, `hint`, `unlock`, `reset`; ESP32 sets it to `none`), player |
+| `/box/status` | ESP32 | state, lives, timeLeft, lidClosed, player, step, count, leds, pressLeft (ms left for the current press, 0 = not waiting), lastSeen |
+| `/box/command` | App | action (`start`, `hint`, `quit`, `unlock`, `reset`; ESP32 sets it to `none`), player |
 | `/box/settings` | App (developers) | roundSeconds, hintPenalty |
 | `/box/secret` | App (developers) | combo (digits 0-3 = red, green, blue, yellow); only developers and the box can read it |
 | `/admins`, `/boxDevice` | Firebase console | account UIDs set to `true` |

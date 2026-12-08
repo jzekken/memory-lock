@@ -7,6 +7,7 @@ class BoxStatus {
   final int step; // Simon round or binary question
   final int count; // green presses in the binary stage
   final String leds; // Simon color sequence, or 4 binary bits
+  final int pressLeft; // ms the box still waits for a press, 0 = not waiting
   final int lastSeen; // server time in ms
 
   const BoxStatus({
@@ -18,6 +19,7 @@ class BoxStatus {
     this.step = 0,
     this.count = 0,
     this.leds = '',
+    this.pressLeft = 0,
     this.lastSeen = 0,
   });
 
@@ -36,6 +38,7 @@ class BoxStatus {
         step: _int(m['step'], 0),
         count: _int(m['count'], 0),
         leds: '${m['leds'] ?? ''}',
+        pressLeft: _int(m['pressLeft'], 0),
         lastSeen: _int(m['lastSeen'], 0),
       );
 }
