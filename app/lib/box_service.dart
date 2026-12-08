@@ -26,6 +26,11 @@ abstract class BoxService extends ChangeNotifier {
     return max(0, status.timeLeft - since);
   }
 
+  /// Signs in a dev account for the Game Master panel.
+  /// Returns an error message, or null when it worked.
+  Future<String?> devSignIn(String email, String password);
+  Future<void> devSignOut();
+
   Future<void> send(String action, {String? player});
   Future<void> saveSettings(BoxSettings s);
   Future<void> addPlayer(Player p);
@@ -42,17 +47,21 @@ class FirebaseBoxService extends BoxService {
   late final DatabaseReference _root;
   int _offset = 0;
 
+  // The dev account uses a second connection, so players stay anonymous.
+  FirebaseApp? _devApp;
+  DatabaseReference? _dev;
+
+  static const _options = FirebaseOptions(
+    apiKey: AppConfig.apiKey,
+    appId: AppConfig.appId,
+    messagingSenderId: AppConfig.messagingSenderId,
+    projectId: AppConfig.projectId,
+    authDomain: AppConfig.authDomain,
+    databaseURL: AppConfig.databaseUrl,
+  );
+
   static Future<FirebaseBoxService> connect() async {
-    final app = await Firebase.initializeApp(
-      options: const FirebaseOptions(
-        apiKey: AppConfig.apiKey,
-        appId: AppConfig.appId,
-        messagingSenderId: AppConfig.messagingSenderId,
-        projectId: AppConfig.projectId,
-        authDomain: AppConfig.authDomain,
-        databaseURL: AppConfig.databaseUrl,
-      ),
-    );
+    final app = await Firebase.initializeApp(options: _options);
     await FirebaseAuth.instanceFor(app: app).signInAnonymously();
     final s = FirebaseBoxService();
     s._root = FirebaseDatabase.instanceFor(app: app).ref();
@@ -63,7 +72,11 @@ class FirebaseBoxService extends BoxService {
   void _listen() {
     _watch('.info/serverTimeOffset', (v) => _offset = v is num ? v.toInt() : 0);
     _watch('box/status', (v) => setStatus(BoxStatus.fromMap(_map(v))));
-    _watch('box/settings', (v) => settings = BoxSettings.fromMap(_map(v)));
+    // The combo is private, so it only arrives when a dev signs in.
+    _watch('box/settings', (v) {
+      settings =
+          BoxSettings.fromMap({..._map(v), 'combo': settings.combo});
+    });
     _watch('leaderboard', (v) {
       scores = [for (final e in _map(v).values) Score.fromMap(_map(e))];
     });
@@ -93,13 +106,55 @@ class FirebaseBoxService extends BoxService {
       DateTime.now().millisecondsSinceEpoch + _offset - status.lastSeen < 12000;
 
   @override
-  Future<void> send(String action, {String? player}) => _root
-      .child('box/command')
-      .update({'action': action, 'player': ?player});
+  Future<String?> devSignIn(String email, String password) async {
+    try {
+      final app = _devApp ??=
+          await Firebase.initializeApp(name: 'dev', options: _options);
+      final login = await FirebaseAuth.instanceFor(app: app)
+          .signInWithEmailAndPassword(email: email, password: password);
+      final db = FirebaseDatabase.instanceFor(app: app).ref();
+      final admin = await db.child('admins/${login.user!.uid}').get();
+      if (admin.value != true) {
+        await devSignOut();
+        return 'This is not a dev account.';
+      }
+      final combo = (await db.child('box/secret/combo').get()).value;
+      settings =
+          BoxSettings.fromMap({...settings.toMap(), 'combo': combo});
+      _dev = db;
+      notifyListeners();
+      return null;
+    } on FirebaseException catch (e) {
+      return e.message ?? e.code;
+    }
+  }
 
   @override
-  Future<void> saveSettings(BoxSettings s) =>
-      _root.child('box/settings').update(s.toMap());
+  Future<void> devSignOut() async {
+    _dev = null;
+    final app = _devApp;
+    if (app != null) await FirebaseAuth.instanceFor(app: app).signOut();
+  }
+
+  /// Unlock and reset are only accepted from a signed-in dev.
+  @override
+  Future<void> send(String action, {String? player}) {
+    final devOnly = action == 'unlock' || action == 'reset';
+    return (devOnly ? _dev ?? _root : _root)
+        .child('box/command')
+        .update({'action': action, 'player': ?player});
+  }
+
+  @override
+  Future<void> saveSettings(BoxSettings s) async {
+    await (_dev ?? _root).child('box').update({
+      'secret/combo': s.combo,
+      'settings/roundSeconds': s.roundSeconds,
+      'settings/hintPenalty': s.hintPenalty,
+    });
+    settings = s;
+    notifyListeners();
+  }
 
   @override
   Future<void> addPlayer(Player p) => _root
@@ -129,6 +184,13 @@ class DemoBoxService extends BoxService {
 
   @override
   bool get online => true;
+
+  /// The pretend box has no accounts, so any login works.
+  @override
+  Future<String?> devSignIn(String email, String password) async => null;
+
+  @override
+  Future<void> devSignOut() async {}
 
   @override
   Future<void> send(String action, {String? player}) async {

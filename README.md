@@ -71,14 +71,11 @@ Build with PlatformIO: `pio run -e offline`. In `wokwi.toml`, change `esp32dev` 
 
 1. Create a Firebase project and add a Realtime Database (Singapore region).
 2. Under Authentication, turn on **Anonymous** sign-in.
-3. Use these database rules, which require sign-in:
-
-   ```json
-   { "rules": { ".read": "auth != null", ".write": "auth != null" } }
-   ```
-
-4. Put the web API key and database URL in `src/secrets.h`. On a real board, set your Wi-Fi name and password too.
-5. Build with `pio run -e esp32dev`, and set `wokwi.toml` back to `esp32dev` if simulating.
+3. Under Authentication, also turn on **Email/Password**. Add one user for each developer and one for the box.
+4. In the Realtime Database data, add `admins/<UID> = true` for each developer and `boxDevice/<UID> = true` for the box (boolean values).
+5. Paste [database.rules.json](database.rules.json) into the database **Rules** tab and publish.
+6. Put the web API key, database URL and the box account's email and password in `src/secrets.h`. On a real board, set your Wi-Fi name and password too.
+7. Build with `pio run -e esp32dev`, and set `wokwi.toml` back to `esp32dev` if simulating.
 
 ## 3. App
 
@@ -89,7 +86,7 @@ cd app
 flutter run
 ```
 
-Until those values are filled in, the app runs in **demo mode** with a pretend box. The Game Master PIN is set in the same file; change it before the defense.
+Until those values are filled in, the app runs in **demo mode** with a pretend box. The Game Master panel (lock icon) needs a developer account; in demo mode any login works.
 
 # Firebase Data
 
@@ -97,7 +94,9 @@ Until those values are filled in, the app runs in **demo mode** with a pretend b
 |---|---|---|
 | `/box/status` | ESP32 | state, lives, timeLeft, lidClosed, player, step, leds, lastSeen |
 | `/box/command` | App | action (`start`, `hint`, `unlock`, `reset`; ESP32 sets it to `none`), player |
-| `/box/settings` | App | combo (digits 0-3 = red, green, blue, yellow), roundSeconds, hintPenalty |
+| `/box/settings` | App (developers) | roundSeconds, hintPenalty |
+| `/box/secret` | App (developers) | combo (digits 0-3 = red, green, blue, yellow); only developers and the box can read it |
+| `/admins`, `/boxDevice` | Firebase console | account UIDs set to `true` |
 | `/leaderboard` | ESP32 | player, seconds, livesLeft, at |
 | `/players` | App | name, avatar, wins, best |
 

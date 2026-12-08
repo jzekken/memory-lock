@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "admins": {
+      "$uid": { ".read": "auth != null && auth.uid === $uid" }
+    },
+    "box": {
+      "status": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('boxDevice/' + auth.uid).val() === true"
+      },
+      "command": {
+        ".read": "auth != null && (root.child('boxDevice/' + auth.uid).val() === true || root.child('admins/' + auth.uid).val() === true)",
+        "action": {
+          ".write": "auth != null && (root.child('admins/' + auth.uid).val() === true || (root.child('boxDevice/' + auth.uid).val() === true && newData.val() === 'none') || newData.val() === 'start' || newData.val() === 'hint')"
+        },
+        "player": {
+          ".write": "auth != null",
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        }
+      },
+      "settings": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+        "roundSeconds": { ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 900" },
+        "hintPenalty": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120" },
+        "$other": { ".validate": false }
+      },
+      "secret": {
+        ".read": "auth != null && (root.child('boxDevice/' + auth.uid).val() === true || root.child('admins/' + auth.uid).val() === true)",
+        ".write": "auth != null && root.child('admins/' + auth.uid).val() === true",
+        "combo": { ".validate": "newData.isString() && newData.val().matches(/^[0-3]{4}$/)" }
+      }
+    },
+    "leaderboard": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('boxDevice/' + auth.uid).val() === true"
+    },
+    "players": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    }
+  }
+}

@@ -102,7 +102,7 @@ int readSetting(const char* path, int fallback, int lowest, int highest) {
 }
 
 void loadRoundSettings() {
-  if (Firebase.RTDB.getString(&fbdo, "/box/settings/combo")) {
+  if (Firebase.RTDB.getString(&fbdo, "/box/secret/combo")) {   // players cannot read this
     String c = fbdo.stringData();                   // e.g. "2031"
     for (int i = 0; i < 4 && i < (int)c.length(); i++) combo[i] = constrain(c[i] - '0', 0, 3);
   }
@@ -203,15 +203,21 @@ void connectCloud() {
 
   config.api_key = API_KEY;
   config.database_url = DB_URL;
-  while (!Firebase.signUp(&config, &auth, "", "")) {  // anonymous sign-in
-    Serial.printf("Firebase sign-in failed: %s (retrying in 5 s)\n",
-                  config.signer.signupError.message.c_str());
-    delay(5000);
-    checkDns();
-  }
-  Serial.println("Signed in to Firebase");
+  auth.user.email = BOX_EMAIL;                      // the box has its own account
+  auth.user.password = BOX_PASSWORD;
   Firebase.begin(&config, &auth);
   Firebase.reconnectWiFi(true);
+  unsigned long t0 = millis();
+  while (!Firebase.ready()) {
+    delay(100);
+    if (millis() - t0 < 15000) continue;
+    Serial.printf("Firebase sign-in failed: %s (retrying)\n",
+                  config.signer.tokens.error.message.c_str());
+    checkDns();
+    Firebase.begin(&config, &auth);
+    t0 = millis();
+  }
+  Serial.println("Signed in to Firebase");
 
   clearCommand();                                   // drop any command left from before a reboot
   if (!Firebase.RTDB.beginStream(&stream, "/box/command/action"))

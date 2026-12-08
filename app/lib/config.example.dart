@@ -11,8 +11,5 @@ class AppConfig {
   static const databaseUrl =
       'https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-  /// Opens the Game Master panel. Change it before the defense.
-  static const gameMasterPin = '1234';
-
   static bool get demoMode => apiKey.startsWith('YOUR');
 }
