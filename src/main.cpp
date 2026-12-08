@@ -415,7 +415,7 @@ void startGame() {
   step = 0; shownLeds = ""; pressCount = 0; countChanged = false;
   dialShowsTimer = true;
   updateDial();
-  beep(100); delay(100); beep(100);
+  beep(300);                                        // one long "go" beep
   pushState();
 }
 
@@ -430,7 +430,9 @@ void lose() {
 }
 
 void loseLife() {                                   // Member C
-  lives--; showLives(); beep(400);
+  lives--; showLives();
+  beep(150); delay(70); beep(150); delay(70); beep(150);   // three fast "wrong" buzzes
+  delay(150);                                       // gap before the fail buzz on the last life
   if (lives <= 0) lose(); else pushState();
 }
 
