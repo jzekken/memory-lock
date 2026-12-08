@@ -15,6 +15,10 @@ abstract class BoxService extends ChangeNotifier {
   BoxSettings settings = const BoxSettings();
   List<Score> scores = [];
   List<Player> players = [];
+
+  /// Hints bought this round, per stage. Kept here so leaving the Hint Shop
+  /// does not forget them.
+  final hintsBought = <String, int>{};
   DateTime statusAt = DateTime.now();
 
   bool get online;
@@ -32,6 +36,7 @@ abstract class BoxService extends ChangeNotifier {
   Future<void> savePlayerStats(String name, int wins, int best);
 
   void setStatus(BoxStatus s) {
+    if (s.playing && !status.playing) hintsBought.clear(); // new round
     status = s;
     statusAt = DateTime.now();
     notifyListeners();
