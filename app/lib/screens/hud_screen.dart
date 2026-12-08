@@ -15,6 +15,13 @@ const stages = {
   'combo': 'SECRET COMBO',
 };
 
+/// How long the box waits for each press (see readButton in src/main.cpp).
+const pressLimits = {
+  'simon': '5 seconds for each press',
+  'binary': '15 seconds between presses',
+  'combo': '10 seconds for each press',
+};
+
 class HudScreen extends StatefulWidget {
   final BoxService box;
   const HudScreen(this.box, {super.key});
@@ -102,9 +109,22 @@ class _HudScreenState extends State<HudScreen> {
                 ),
             ]),
             const SizedBox(height: 24),
+            Text('ROUND TIME LEFT',
+                textAlign: TextAlign.center, style: pixel(10, cyan)),
+            const SizedBox(height: 6),
             Text(clock(box.timeLeft),
                 textAlign: TextAlign.center,
                 style: pixel(40, box.timeLeft <= 30 ? red : cyan)),
+            if (pressLimits[s.state] case final limit?)
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.timer_outlined, color: yellow, size: 20),
+                const SizedBox(width: 6),
+                Flexible(
+                    child: Text(limit,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: yellow))),
+              ]),
+            const SizedBox(height: 8),
             Center(child: Hearts(s.lives)),
             Panel(
               child: Column(children: [
