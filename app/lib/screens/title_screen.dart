@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../box_service.dart';
@@ -37,6 +39,11 @@ class _TitleScreenState extends State<TitleScreen> {
         context: context, builder: (_) => _DevLoginDialog(widget.box));
     if (ok == true && mounted) open(GameMasterScreen(widget.box));
   }
+
+  void start() => showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _GetReadyDialog(widget.box, selected!));
 
   @override
   Widget build(BuildContext context) {
@@ -86,9 +93,7 @@ class _TitleScreenState extends State<TitleScreen> {
                   color: cyan, onPressed: () => open(HudScreen(box)))
             else
               ArcadeButton('START',
-                  onPressed: ready
-                      ? () => box.send('start', player: selected)
-                      : null),
+                  onPressed: ready ? start : null),
             ArcadeButton('HOW TO PLAY',
                 color: blue, onPressed: () => open(HowToPlayScreen(box))),
             ArcadeButton('LEADERBOARD',
@@ -229,6 +234,77 @@ class _DevLoginDialogState extends State<_DevLoginDialog> {
           FilledButton(
               onPressed: busy ? null : login,
               child: Text(busy ? 'Signing in...' : 'Log in')),
+        ],
+      );
+}
+
+/// Counts down so the player can get to the box, then starts the round.
+/// The live screen replaces this dialog once the box reports the round.
+class _GetReadyDialog extends StatefulWidget {
+  final BoxService box;
+  final String player;
+  const _GetReadyDialog(this.box, this.player);
+
+  @override
+  State<_GetReadyDialog> createState() => _GetReadyDialogState();
+}
+
+class _GetReadyDialogState extends State<_GetReadyDialog> {
+  int left = 3;
+  bool failed = false;
+  late final Timer timer;
+
+  @override
+  void initState() {
+    super.initState();
+    timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+  }
+
+  @override
+  void dispose() {
+    timer.cancel();
+    super.dispose();
+  }
+
+  Future<void> tick() async {
+    if (left > 1) {
+      setState(() => left--);
+      return;
+    }
+    timer.cancel();
+    setState(() => left = 0);
+    try {
+      await widget.box.send('start', player: widget.player);
+    } catch (_) {
+      if (mounted) setState(() => failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(left > 0 ? 'GET READY' : 'STARTING...',
+            textAlign: TextAlign.center, style: pixel(14, cyan)),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(
+              '${widget.player}, stand at the box.\n'
+              'Stage 1: watch the lights flash, then press the same colors.',
+              textAlign: TextAlign.center),
+          const SizedBox(height: 20),
+          if (failed)
+            const Text('Could not reach the box. Check the connection.',
+                textAlign: TextAlign.center, style: TextStyle(color: red))
+          else if (left > 0)
+            Text('$left', style: pixel(48, purple))
+          else ...[
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            const Text('Waiting for the box...'),
+          ],
+        ]),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(left > 0 ? 'Cancel' : 'Close')),
         ],
       );
 }
