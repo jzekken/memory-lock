@@ -21,6 +21,12 @@ class _GameMasterScreenState extends State<GameMasterScreen> {
   late double penalty =
       widget.box.settings.hintPenalty.clamp(0, 60).toDouble();
 
+  @override
+  void dispose() {
+    widget.box.devSignOut(); // leaving the panel logs the dev out
+    super.dispose();
+  }
+
   void say(String text) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(text)));
 

@@ -34,7 +34,7 @@ class _TitleScreenState extends State<TitleScreen> {
 
   Future<void> gameMaster() async {
     final ok = await showDialog<bool>(
-        context: context, builder: (_) => const _PinDialog());
+        context: context, builder: (_) => _DevLoginDialog(widget.box));
     if (ok == true && mounted) open(GameMasterScreen(widget.box));
   }
 
@@ -158,32 +158,77 @@ class _NewPlayerDialogState extends State<_NewPlayerDialog> {
       );
 }
 
-class _PinDialog extends StatefulWidget {
-  const _PinDialog();
+class _DevLoginDialog extends StatefulWidget {
+  final BoxService box;
+  const _DevLoginDialog(this.box);
 
   @override
-  State<_PinDialog> createState() => _PinDialogState();
+  State<_DevLoginDialog> createState() => _DevLoginDialogState();
 }
 
-class _PinDialogState extends State<_PinDialog> {
-  bool wrong = false;
+class _DevLoginDialogState extends State<_DevLoginDialog> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  String? error;
+  bool busy = false;
+
+  @override
+  void dispose() {
+    email.dispose();
+    password.dispose();
+    super.dispose();
+  }
+
+  Future<void> login() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final result =
+        await widget.box.devSignIn(email.text.trim(), password.text);
+    if (!mounted) {
+      if (result == null) await widget.box.devSignOut(); // dialog was closed
+      return;
+    }
+    if (result == null) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        busy = false;
+        error = result;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: const Text('Game Master PIN'),
-        content: TextField(
-          autofocus: true,
-          obscureText: true,
-          maxLength: 4,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(errorText: wrong ? 'Wrong PIN' : null),
-          onChanged: (v) {
-            if (v.length == 4 && v == AppConfig.gameMasterPin) {
-              Navigator.pop(context, true);
-            } else {
-              setState(() => wrong = v.length == 4);
-            }
-          },
+        title: const Text('Dev account login'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+                controller: email,
+                autofocus: true,
+                keyboardType: TextInputType.emailAddress,
+                autocorrect: false,
+                decoration: const InputDecoration(labelText: 'Email')),
+            TextField(
+                controller: password,
+                obscureText: true,
+                onSubmitted: (_) => login(),
+                decoration: InputDecoration(
+                    labelText: 'Password',
+                    errorText: error,
+                    errorMaxLines: 3)),
+          ]),
         ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+              onPressed: busy ? null : login,
+              child: Text(busy ? 'Signing in...' : 'Log in')),
+        ],
       );
 }

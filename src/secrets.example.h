@@ -5,3 +5,5 @@
 #define WIFI_PASS ""
 #define API_KEY   "YOUR_FIREBASE_WEB_API_KEY"
 #define DB_URL    "https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app"
+#define BOX_EMAIL    "box@YOUR-DOMAIN"        // the box account in Firebase Authentication
+#define BOX_PASSWORD "YOUR_BOX_PASSWORD"
