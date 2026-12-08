@@ -5,3 +5,7 @@ include/secrets.h
 src/secrets.h
 src/certificates/
 app/lib/config.dart
+CLAUDE.md
+claude.md
+AGENTS.md
+agents.md
