@@ -36,7 +36,10 @@ int step = 0;                           // Simon round or binary question
 int pressCount = 0;                     // green presses so far in the binary stage
 bool countChanged = false;              // the app has not seen pressCount yet
 unsigned long countAtMs = 0;
-volatile bool cmdStart = false, cmdUnlock = false, cmdReset = false, cmdHint = false;
+unsigned long pressStartMs = 0;         // when the box started waiting for a press
+unsigned long pressLimitMs = 0;         // how long it waits; 0 = not waiting
+bool pressShared = true;                // the app has seen the current wait
+volatile bool cmdStart = false, cmdUnlock = false, cmdReset = false, cmdHint = false, cmdQuit = false;
 
 #ifndef OFFLINE_MODE
 FirebaseData fbdo, stream;
@@ -60,6 +63,13 @@ int secondsLeft() {
   return (roundMs - used) / 1000;
 }
 
+long pressLeftMs() {                    // time left for the current press, 0 = not waiting
+  if (!pressLimitMs || !playing()) return 0;
+  unsigned long used = millis() - pressStartMs;
+  if (used >= pressLimitMs) return 0;
+  return min(pressLimitMs - used, roundMs - min(roundMs, elapsedMs()));
+}
+
 const char* stateName() {
   switch (state) {
     case IDLE: return "idle";           case STAGE_SIMON: return "simon";
@@ -81,6 +91,7 @@ void pushState() {
   j.set("step", step);
   j.set("leds", shownLeds);
   j.set("count", pressCount);
+  j.set("pressLeft", (int)pressLeftMs());   // the app counts this down
   j.set("lastSeen/.sv", "timestamp");   // the app uses this to show online/offline
   if (!Firebase.RTDB.updateNode(&fbdo, "/box/status", &j))
     Serial.printf("Status update failed: %s\n", fbdo.errorReason().c_str());
@@ -92,6 +103,7 @@ void onCommand(FirebaseStream data) {   // runs when the app writes a command
   else if (a == "unlock") cmdUnlock = true;
   else if (a == "reset") cmdReset = true;
   else if (a == "hint") cmdHint = true;
+  else if (a == "quit") cmdQuit = true;
 }
 void onTimeout(bool timedOut) {}
 void clearCommand() { Firebase.RTDB.setString(&fbdo, "/box/command/action", "none"); }
@@ -276,8 +288,7 @@ void startButtons() {
 
 void flushButtons() { xQueueReset(buttonQueue); }   // forget presses made while watching
 
-int readButton(unsigned long timeoutMs) {   // 0-3 = button, -1 = timeout or stopped
-  unsigned long t0 = millis();
+int waitForButton(unsigned long t0, unsigned long timeoutMs) {
   for (;;) {
     handleCommands();
     if (!playing()) return -1;
@@ -290,11 +301,21 @@ int readButton(unsigned long timeoutMs) {   // 0-3 = button, -1 = timeout or sto
     }
     if (timeUp() || millis() - t0 >= timeoutMs) return -1;
     updateDial();
-    // Send the new count once tapping pauses.
-    if (countChanged && millis() - countAtMs > 400) { countChanged = false; pushState(); }
+    // Send the new count once tapping pauses, and the press timer once the
+    // player hesitates (quick presses send nothing, so the buttons never lag).
+    bool countDue = countChanged && millis() - countAtMs > 400;
+    bool timerDue = !pressShared && millis() - t0 > 1000;
+    if (countDue || timerDue) { countChanged = false; pressShared = true; pushState(); }
     syncTick();
     delay(1);
   }
+}
+
+int readButton(unsigned long timeoutMs) {   // 0-3 = button, -1 = timeout or stopped
+  pressStartMs = millis(); pressLimitMs = timeoutMs; pressShared = false;
+  int b = waitForButton(pressStartMs, timeoutMs);
+  pressLimitMs = 0;                         // not waiting any more
+  return b;
 }
 
 // Between rounds a held button lights its LED, to check the wiring.
@@ -447,6 +468,8 @@ void handleCommands() {
   if (cmdReset)  { cmdReset = false;  clearCommand(); resetGame(); }
   if (cmdHint)   { cmdHint = false;   clearCommand();
                    if (playing()) { startMs -= hintPenaltyMs; beep(150); pushState(); } }
+  if (cmdQuit)   { cmdQuit = false;   clearCommand();
+                   if (playing()) { Serial.println("Player quit the round"); lose(); } }
 }
 
 // ---------- setup and loop ----------

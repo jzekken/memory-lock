@@ -30,6 +30,15 @@ abstract class BoxService extends ChangeNotifier {
     return max(0, status.timeLeft - since);
   }
 
+  /// Whole seconds left for the current press, or null when the box is not
+  /// waiting for one. Rounded down, so it never shows more time than the box has.
+  int? get pressSecondsLeft {
+    if (!status.playing || !online || status.pressLeft <= 0) return null;
+    final ms = status.pressLeft -
+        DateTime.now().difference(statusAt).inMilliseconds;
+    return max(0, ms ~/ 1000);
+  }
+
   /// Signs in a dev account for the Game Master panel.
   /// Returns an error message, or null when it worked.
   Future<String?> devSignIn(String email, String password);
@@ -210,6 +219,10 @@ class DemoBoxService extends BoxService {
         if (!status.playing) return;
         _set(status.state, status.lives,
             max(0, status.timeLeft - settings.hintPenalty), status.player);
+      case 'quit':
+        if (!status.playing) return;
+        _tick?.cancel();
+        _set('lost', 0, status.timeLeft, status.player);
       case 'unlock':
       case 'reset':
         _tick?.cancel();
